@@ -18,6 +18,9 @@ test('React UI includes accessible feedback and the responsive purple theme', ()
   assert.match(page, /role="dialog" aria-modal="true"/);
   assert.match(page, /role="alert"/);
   assert.match(page, /aria-live="polite"/);
+  assert.match(page, /mode: 'cloud'/);
+  assert.match(page, /mode: 'local'/);
+  assert.match(page, /saveCloudDecks\(persistence\.client, persistence\.userId, snapshot\)/);
   assert.match(css, /:focus-visible/);
   assert.match(css, /@media\(max-width:480px\)/);
   assert.match(css, /--purple:/);

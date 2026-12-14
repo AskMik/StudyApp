@@ -1,8 +1,10 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { createCard, createDeck, editCard, rateCard, shuffleWithinBoxes } from '../src/domain.js';
 import { readState, writeState } from '../src/storage.js';
+import { loadCloudDecks, saveCloudDecks } from '../src/cloud.js';
+import { createSupabaseBrowserClient, getOrCreateSupabaseUser } from '../src/supabase.js';
 
 const icons = ['✳', '◈', '⌘', '✿', '◇'];
 
@@ -10,24 +12,60 @@ export default function HomePage() {
   const [decks, setDecks] = useState([]);
   const [ready, setReady] = useState(false);
   const [storageError, setStorageError] = useState(false);
+  const [persistence, setPersistence] = useState({ mode: 'connecting' });
   const [screen, setScreen] = useState({ page: 'home' });
   const [editor, setEditor] = useState(null);
   const [menu, setMenu] = useState(null);
   const [error, setError] = useState('');
   const [toast, setToast] = useState('');
+  const pendingSave = useRef(Promise.resolve());
 
   useEffect(() => {
-    try {
-      const loaded = readState(window.localStorage);
-      setDecks(loaded.state.decks);
-      setStorageError(!loaded.available);
-    } catch { setStorageError(true); }
-    setReady(true);
+    let cancelled = false;
+    async function initialize() {
+      try {
+        const client = createSupabaseBrowserClient();
+        if (!client) {
+          const local = readState(window.localStorage);
+          if (!cancelled) {
+            setDecks(local.state.decks);
+            setStorageError(!local.available);
+            setPersistence({ mode: 'local' });
+          }
+        } else {
+          const user = await getOrCreateSupabaseUser(client);
+          const cloud = await loadCloudDecks(client, user.id, window.localStorage);
+          if (!cancelled) {
+            setDecks(cloud.decks);
+            setPersistence({ mode: 'cloud', client, userId: user.id });
+          }
+        }
+      } catch (exception) {
+        const local = readState(window.localStorage);
+        if (!cancelled) {
+          setDecks(local.state.decks);
+          setStorageError(!local.available);
+          setPersistence({ mode: 'error', message: exception.message });
+        }
+      } finally {
+        if (!cancelled) setReady(true);
+      }
+    }
+    initialize();
+    return () => { cancelled = true; };
   }, []);
 
   useEffect(() => {
-    if (ready && !writeStateSafe(decks)) setStorageError(true);
-  }, [decks, ready]);
+    if (!ready) return;
+    if (!writeStateSafe(decks)) setStorageError(true);
+    if (persistence.mode !== 'cloud') return;
+    const snapshot = decks;
+    pendingSave.current = pendingSave.current.catch(() => {}).then(() =>
+      saveCloudDecks(persistence.client, persistence.userId, snapshot)
+    ).catch((exception) => {
+      setPersistence((current) => current.mode === 'cloud' ? { mode: 'error', message: exception.message } : current);
+    });
+  }, [decks, ready, persistence]);
 
   const selectedDeck = decks.find((deck) => deck.id === screen.deckId);
   const totalCards = useMemo(() => decks.reduce((sum, deck) => sum + deck.cards.length, 0), [decks]);
@@ -111,7 +149,10 @@ export default function HomePage() {
         <span className="local-badge"><i /> Your own space</span>
       </header>
 
-      {storageError && <p className="storage-note" role="status">Browser storage is unavailable. Changes may not persist on this device.</p>}
+      {persistence.mode === 'connecting' && <p className="storage-note" role="status">Connecting to your study space…</p>}
+      {persistence.mode === 'local' && <p className="storage-note" role="status">Supabase is not configured. Your data is saved in this browser only.</p>}
+      {persistence.mode === 'error' && <p className="storage-note" role="alert">Cloud sync is unavailable. Changes are saved in this browser. {persistence.message}</p>}
+      {storageError && <p className="storage-note" role="alert">Browser storage is unavailable. Changes may not persist on this device.</p>}
 
       {screen.page === 'home' && <>
         <section className="hero">
