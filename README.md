@@ -20,7 +20,7 @@ Open http://localhost:3000. Run tests with `npm test`; create a production build
 
 ## Deploy on Vercel
 
-Import this repository into Vercel. Add `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` to the Preview and Production environments, then deploy. Only the publishable key belongs in the browser; never add a Supabase secret or service-role key to this app.
+Import this repository into Vercel. Add `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` to the Preview and Production environments, then deploy. Only the publishable key belongs in the browser; never add a Supabase secret or service-role key to this app.
 
 ## Data and privacy
 

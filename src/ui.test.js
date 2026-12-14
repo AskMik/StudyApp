@@ -2,10 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-const [page, css, supabase] = await Promise.all([
+const [page, css, supabase, nextConfig] = await Promise.all([
   readFile(new URL('../app/page.js', import.meta.url), 'utf8'),
   readFile(new URL('../app/globals.css', import.meta.url), 'utf8'),
   readFile(new URL('./supabase.js', import.meta.url), 'utf8'),
+  readFile(new URL('../next.config.mjs', import.meta.url), 'utf8'),
 ]);
 
 test('React study session gates answers and ratings behind reveal', () => {
@@ -31,6 +32,8 @@ test('React UI includes accessible feedback and the responsive purple theme', ()
   assert.match(css, /:focus-visible/);
   assert.match(css, /@media\(max-width:480px\)/);
   assert.match(css, /--purple:/);
-  assert.match(supabase, /process\.env\.NEXT_PUBLIC_SUPABASE_URL/);
-  assert.match(supabase, /process\.env\.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY/);
+  assert.match(supabase, /process\.env\.SUPABASE_URL/);
+  assert.match(supabase, /process\.env\.SUPABASE_PUBLISHABLE_KEY/);
+  assert.match(nextConfig, /SUPABASE_URL: process\.env\.SUPABASE_URL/);
+  assert.match(nextConfig, /SUPABASE_PUBLISHABLE_KEY: process\.env\.SUPABASE_PUBLISHABLE_KEY/);
 });
