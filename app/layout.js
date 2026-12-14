@@ -1,4 +1,5 @@
 import './globals.css';
+import './status.css';
 
 export const metadata = {
   title: 'StudySprint — Make it stick',

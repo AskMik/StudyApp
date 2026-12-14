@@ -7,6 +7,25 @@ function throwIfError(result) {
   return result.data;
 }
 
+export async function insertCloudDeck(client, userId, deck) {
+  throwIfError(await client.from('decks').insert({
+    id: deck.id,
+    user_id: userId,
+    name: deck.name,
+  }));
+}
+
+export async function insertCloudCard(client, userId, deckId, card) {
+  throwIfError(await client.from('cards').insert({
+    id: card.id,
+    user_id: userId,
+    deck_id: deckId,
+    front: card.front,
+    back: card.back,
+    box: card.box,
+  }));
+}
+
 async function fetchRows(client, table, columns, userId) {
   return throwIfError(await client.from(table).select(columns).eq('user_id', userId)) ?? [];
 }

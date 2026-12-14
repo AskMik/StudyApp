@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createCard, createDeck, editCard, rateCard, shuffleWithinBoxes } from '../src/domain.js';
 import { readState, writeState } from '../src/storage.js';
-import { loadCloudDecks, saveCloudDecks } from '../src/cloud.js';
+import { insertCloudCard, insertCloudDeck, loadCloudDecks, saveCloudDecks } from '../src/cloud.js';
 import { createSupabaseBrowserClient, getOrCreateSupabaseUser } from '../src/supabase.js';
 
 const icons = ['✳', '◈', '⌘', '✿', '◇'];
@@ -84,13 +84,15 @@ export default function HomePage() {
     setError(''); setMenu(null); setEditor({ type, deckId, cardId });
   }
 
-  function saveEditor(event) {
+  async function saveEditor(event) {
     event.preventDefault();
     const values = Object.fromEntries(new FormData(event.currentTarget));
     try {
       if (editor.type === 'deck') {
-        setDecks((current) => [...current, createDeck(values.name)]);
-        notify('Deck created');
+        const deck = createDeck(values.name);
+        if (persistence.mode === 'cloud') await insertCloudDeck(persistence.client, persistence.userId, deck);
+        setDecks((current) => [...current, deck]);
+        notify(persistence.mode === 'cloud' ? 'Deck saved to Supabase' : 'Deck saved on this device');
       } else if (editor.type === 'rename') {
         const deck = decks.find((item) => item.id === editor.deckId);
         const updated = createDeck(values.name, deck.id);
@@ -98,8 +100,9 @@ export default function HomePage() {
         notify('Deck renamed');
       } else if (editor.type === 'card') {
         const card = createCard(values.front, values.back);
+        if (persistence.mode === 'cloud') await insertCloudCard(persistence.client, persistence.userId, editor.deckId, card);
         setDecks((current) => current.map((deck) => deck.id === editor.deckId ? { ...deck, cards: [...deck.cards, card] } : deck));
-        notify('Card added to box 1');
+        notify(persistence.mode === 'cloud' ? 'Card saved to Supabase' : 'Card saved on this device · box 1');
       } else if (editor.type === 'edit-card') {
         const deck = decks.find((item) => item.id === editor.deckId);
         const card = deck.cards.find((item) => item.id === editor.cardId);
@@ -150,6 +153,7 @@ export default function HomePage() {
       </header>
 
       {persistence.mode === 'connecting' && <p className="storage-note" role="status">Connecting to your study space…</p>}
+      {persistence.mode === 'cloud' && <p className="storage-note cloud-note" role="status">Connected to Supabase · decks and cards save to the cloud</p>}
       {persistence.mode === 'local' && <p className="storage-note" role="status">Supabase is not configured. Your data is saved in this browser only.</p>}
       {persistence.mode === 'error' && <p className="storage-note" role="alert">Cloud sync is unavailable. Changes are saved in this browser. {persistence.message}</p>}
       {storageError && <p className="storage-note" role="alert">Browser storage is unavailable. Changes may not persist on this device.</p>}

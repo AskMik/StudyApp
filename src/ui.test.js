@@ -20,7 +20,12 @@ test('React UI includes accessible feedback and the responsive purple theme', ()
   assert.match(page, /aria-live="polite"/);
   assert.match(page, /mode: 'cloud'/);
   assert.match(page, /mode: 'local'/);
+  assert.match(page, /Connected to Supabase/);
+  assert.match(page, /Deck saved to Supabase/);
+  assert.match(page, /Deck saved on this device/);
   assert.match(page, /saveCloudDecks\(persistence\.client, persistence\.userId, snapshot\)/);
+  assert.match(page, /insertCloudDeck\(persistence\.client, persistence\.userId, deck\)/);
+  assert.match(page, /insertCloudCard\(persistence\.client, persistence\.userId, editor\.deckId, card\)/);
   assert.match(css, /:focus-visible/);
   assert.match(css, /@media\(max-width:480px\)/);
   assert.match(css, /--purple:/);

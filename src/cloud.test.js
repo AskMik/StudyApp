@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { loadCloudDecks, saveCloudDecks } from './cloud.js';
+import { insertCloudCard, insertCloudDeck, loadCloudDecks, saveCloudDecks } from './cloud.js';
 import { getOrCreateSupabaseUser } from './supabase.js';
 
 const migration = await readFile(new URL('../supabase/migrations/20261214000000_create_decks_and_cards.sql', import.meta.url), 'utf8');
@@ -24,6 +24,10 @@ function memorySupabase(seed = {}) {
             if (index < 0) tables[table].push({ ...row });
             else tables[table][index] = { ...tables[table][index], ...row };
           }
+          return { data: null, error: null };
+        },
+        async insert(rows) {
+          tables[table].push(...(Array.isArray(rows) ? rows : [rows]).map((row) => ({ ...row })));
           return { data: null, error: null };
         },
         then(resolve, reject) {
@@ -95,6 +99,14 @@ test('saving syncs deck/card edits and removes deleted records for that user', a
     { id: 'c1', user_id: 'user-1', deck_id: 'd1', front: 'New Q', back: 'New A', box: 4 },
     { id: 'c3', user_id: 'user-1', deck_id: 'd1', front: 'New card', back: 'Answer', box: 1 },
   ]);
+});
+
+test('new deck and card creation uses direct inserts with the active user ID', async () => {
+  const client = memorySupabase();
+  await insertCloudDeck(client, 'user-1', { id: 'd1', name: 'Biology' });
+  await insertCloudCard(client, 'user-1', 'd1', { id: 'c1', front: 'Cell?', back: 'Basic unit', box: 1 });
+  assert.deepEqual(client.tables.decks, [{ id: 'd1', user_id: 'user-1', name: 'Biology' }]);
+  assert.deepEqual(client.tables.cards, [{ id: 'c1', user_id: 'user-1', deck_id: 'd1', front: 'Cell?', back: 'Basic unit', box: 1 }]);
 });
 
 test('Supabase reuses an existing session and creates one when absent', async () => {
