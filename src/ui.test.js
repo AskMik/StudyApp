@@ -2,9 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-const [page, css] = await Promise.all([
+const [page, css, supabase] = await Promise.all([
   readFile(new URL('../app/page.js', import.meta.url), 'utf8'),
   readFile(new URL('../app/globals.css', import.meta.url), 'utf8'),
+  readFile(new URL('./supabase.js', import.meta.url), 'utf8'),
 ]);
 
 test('React study session gates answers and ratings behind reveal', () => {
@@ -20,6 +21,7 @@ test('React UI includes accessible feedback and the responsive purple theme', ()
   assert.match(page, /aria-live="polite"/);
   assert.match(page, /mode: 'cloud'/);
   assert.match(page, /mode: 'local'/);
+  assert.match(page, /getMissingSupabaseEnvironmentVariables/);
   assert.match(page, /Connected to Supabase/);
   assert.match(page, /Deck saved to Supabase/);
   assert.match(page, /Deck saved on this device/);
@@ -29,4 +31,6 @@ test('React UI includes accessible feedback and the responsive purple theme', ()
   assert.match(css, /:focus-visible/);
   assert.match(css, /@media\(max-width:480px\)/);
   assert.match(css, /--purple:/);
+  assert.match(supabase, /process\.env\.NEXT_PUBLIC_SUPABASE_URL/);
+  assert.match(supabase, /process\.env\.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY/);
 });

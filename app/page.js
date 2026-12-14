@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { createCard, createDeck, editCard, rateCard, shuffleWithinBoxes } from '../src/domain.js';
 import { readState, writeState } from '../src/storage.js';
 import { insertCloudCard, insertCloudDeck, loadCloudDecks, saveCloudDecks } from '../src/cloud.js';
-import { createSupabaseBrowserClient, getOrCreateSupabaseUser } from '../src/supabase.js';
+import { createSupabaseBrowserClient, getMissingSupabaseEnvironmentVariables, getOrCreateSupabaseUser } from '../src/supabase.js';
 
 const icons = ['✳', '◈', '⌘', '✿', '◇'];
 
@@ -30,7 +30,7 @@ export default function HomePage() {
           if (!cancelled) {
             setDecks(local.state.decks);
             setStorageError(!local.available);
-            setPersistence({ mode: 'local' });
+            setPersistence({ mode: 'local', missing: getMissingSupabaseEnvironmentVariables() });
           }
         } else {
           const user = await getOrCreateSupabaseUser(client);
@@ -154,7 +154,7 @@ export default function HomePage() {
 
       {persistence.mode === 'connecting' && <p className="storage-note" role="status">Connecting to your study space…</p>}
       {persistence.mode === 'cloud' && <p className="storage-note cloud-note" role="status">Connected to Supabase · decks and cards save to the cloud</p>}
-      {persistence.mode === 'local' && <p className="storage-note" role="status">Supabase is not configured. Your data is saved in this browser only.</p>}
+      {persistence.mode === 'local' && <p className="storage-note" role="status">Supabase is not configured ({persistence.missing.join(', ')}). Your data is saved in this browser only.</p>}
       {persistence.mode === 'error' && <p className="storage-note" role="alert">Cloud sync is unavailable. Changes are saved in this browser. {persistence.message}</p>}
       {storageError && <p className="storage-note" role="alert">Browser storage is unavailable. Changes may not persist on this device.</p>}
 
