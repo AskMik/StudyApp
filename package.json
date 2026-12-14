@@ -1,0 +1,17 @@
+{
+  "name": "studysprint",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node node_modules/next/dist/bin/next dev",
+    "build": "node node_modules/next/dist/bin/next build",
+    "start": "node node_modules/next/dist/bin/next start",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "next": "^16.5.1",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  }
+}

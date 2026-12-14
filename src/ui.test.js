@@ -1,0 +1,24 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+const [page, css] = await Promise.all([
+  readFile(new URL('../app/page.js', import.meta.url), 'utf8'),
+  readFile(new URL('../app/globals.css', import.meta.url), 'utf8'),
+]);
+
+test('React study session gates answers and ratings behind reveal', () => {
+  assert.match(page, /screen\.revealed \? <div className="study-answer" role="status">/);
+  assert.match(page, /screen\.revealed \? <div className="study-answer"[\s\S]*?<div className="rate-actions">/);
+  assert.match(page, /rateCard\(card, knewIt\)/);
+  assert.match(page, /onReveal=\{\(\) => setScreen/);
+});
+
+test('React UI includes accessible feedback and the responsive purple theme', () => {
+  assert.match(page, /role="dialog" aria-modal="true"/);
+  assert.match(page, /role="alert"/);
+  assert.match(page, /aria-live="polite"/);
+  assert.match(css, /:focus-visible/);
+  assert.match(css, /@media\(max-width:480px\)/);
+  assert.match(css, /--purple:/);
+});
